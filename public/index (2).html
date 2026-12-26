@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEGACY HOTEL KASESE</title>
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#c96a12">
+<body class="shop">
+<style>[hidden]{display:none!important}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;background:#f1f6fd;color:#0b2545}.tabs button.on{background:#9a4f08;color:#fff}#install{margin-top:10px;background:#fff;color:#9a4f08;font-weight:700}</style>
+<header><h1>LEGACY HOTEL KASESE</h1><button id="install">⬇ Install app</button></header>
+<main><div class="tabs"><button id="tFood" class="on" onclick="tab('food')">Food menu</button><button id="tRoom" onclick="tab('room')">Rooms</button></div><div id="foodTab"><input id="q" type="search" placeholder="Are you hungry?" aria-label="Search food"><section id="cats"></section><h2 id="menu">Popular Items</h2><section id="food"></section></div><div id="roomTab" hidden><h2 id="roomhead">Rooms (per night)</h2><section id="room"></section>
+</div><h2 id="details">Your details</h2><input id="name" placeholder="Your name"><input id="phone" type="tel" placeholder="Phone number"><input id="place" placeholder="Room / table number, or arrival date">
+<div class="card"><div id="sum">Nothing selected</div><button onclick="order()">Send order</button></div></main><nav><a href="#">Home</a><a href="#menu" onclick="tab('food')">Food</a><a href="#details">🛎️ Cart <span id="count">0</span></a><a href="#roomhead" onclick="tab('room')">Rooms</a></nav>
+<script>
+const $=id=>document.getElementById(id),ugx=n=>'UGX '+n.toLocaleString();
+let data,cart={type:'',items:{}};
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function add(type,x){if(cart.type!==type)cart={type,items:{}};const i=cart.items[x.id]||(cart.items[x.id]={...x,qty:0});i.qty++;show()}
+function show(){const a=Object.values(cart.items);$('count').textContent=a.reduce((s,i)=>s+i.qty,0);$('sum').textContent=a.length?a.map(i=>i.qty+' × '+i.name).join(', ')+' — '+ugx(a.reduce((s,i)=>s+i.qty*i.price,0)):'Nothing selected'}
+function draw(type,list){$(type).replaceChildren(...list.map(x=>{const c=el('div'),t=el('div'),b=el('button',type==='food'?'Add':'Book');c.className='card';
+ if(x.photo){const im=el('img');im.src=x.photo;im.alt=x.name;c.append(im)}else if(type==='food'){const p=el('span','🍽️');p.className='ph';c.append(p)}
+ t.append(el('b',x.name),el('p',ugx(x.price)));b.onclick=()=>add(type,x);c.append(t,b);return c}));if(!list.length)$(type).textContent='Nothing found'}
+function search(w){draw('food',data.foods.filter(f=>f.name.toLowerCase().includes(w.toLowerCase())))}
+async function load(){data=await(await fetch('/api/menu')).json();draw('food',data.foods);draw('room',data.rooms);
+ $('cats').replaceChildren(...[['Pizza','pizza','🍕'],['Burgers','burger','🍔'],['Rolex','rolex','🌯'],['Goat','goat','🍖'],['Chicken','chicken','🍗'],['Fish','fish','🐟'],['Shakes','shake','🥤'],['All','','🍴']].map(([label,word,icon])=>{
+ const b=el('button'),p=el('span'),f=word&&data.foods.find(f=>f.photo&&f.name.toLowerCase().includes(word));if(f)p.style.backgroundImage=`url(${f.photo})`;else p.textContent=icon;
+ b.append(p,label);b.onclick=()=>{$('q').value='';search(word);$('menu').scrollIntoView()};return b}))}
+$('q').oninput=()=>data&&search($('q').value);
+async function order(){const r=await fetch('/api/orders',{method:'POST',body:JSON.stringify({type:cart.type,items:Object.values(cart.items),name:$('name').value,phone:$('phone').value,place:$('place').value})}),j=await r.json();
+ if(!r.ok)return alert(j.error);alert('Order #'+j.id+' sent. Total '+ugx(j.total)+'. Pay at reception.');cart={type:'',items:{}};show()}
+function tab(t){$('foodTab').hidden=t!=='food';$('roomTab').hidden=t!=='room';$('tFood').className=t==='food'?'on':'';$('tRoom').className=t==='room'?'on':''}
+let ask;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true;
+addEventListener('appinstalled',()=>$('install').hidden=true);
+$('install').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else alert('To install: on iPhone tap Share, then Add to Home Screen. On Android or laptop, open the browser menu and choose Install app or Add to Home screen.')};
+load();
+</script>
