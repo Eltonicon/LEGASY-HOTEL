@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEGACY HOTEL KASESE</title>
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#c96a12">
+<body class="shop">
+<style>[hidden]{display:none!important}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;background:#f1f6fd;color:#0b2545}.tabs button.on{background:#9a4f08;color:#fff}#install{margin-top:10px;background:#fff;color:#9a4f08;font-weight:700}</style>
+<style>#bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;padding:8px 4px;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -4px 16px #0b254522}
+#bar button{background:none;color:#8a8f98;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:56px;min-height:52px;font-size:13px;font-weight:700;padding:0}#bar button.on{color:#c96a12}
+#bar #cartBtn{position:relative;width:76px;height:76px;margin-top:-36px;border-radius:50%;border:6px solid #fff;background:#c96a12;color:#fff;box-shadow:0 2px 8px #0b254533}#count{position:absolute;top:4px;right:6px;min-width:20px;line-height:20px;border-radius:10px;background:#fff;color:#9a4f08;font-size:12px;text-align:center}
+#wa{position:fixed;right:14px;bottom:92px;background:#0a7d22;color:#fff;border-radius:30px;padding:14px 22px;font-weight:700;text-decoration:none}
+#more{position:fixed;right:10px;bottom:84px;z-index:5;display:flex;flex-direction:column;gap:6px;background:#fff;padding:10px;border-radius:14px;box-shadow:0 4px 20px #0b254540}
+#food .card{position:relative}#food .card .fav{position:absolute;top:14px;right:14px;width:44px;min-height:44px;padding:0;border-radius:50%;background:#fff;color:#c96a12;font-size:22px}.shop main{padding-bottom:80px}</style>
+<header><h1>LEGACY HOTEL KASESE</h1><button id="install">⬇ Install app</button></header>
+<main><div class="tabs"><button id="tFood" class="on" onclick="tab('food')">Food menu</button><button id="tRoom" onclick="tab('room')">Rooms</button></div><div id="foodTab"><input id="q" type="search" placeholder="Are you hungry?" aria-label="Search food"><section id="cats"></section><h2 id="menu">Popular Items</h2><section id="food"></section></div><div id="roomTab" hidden><h2 id="roomhead">Rooms (per night)</h2><section id="room"></section>
+</div><h2 id="details">Your details</h2><input id="name" placeholder="Your name"><input id="phone" type="tel" placeholder="Phone number"><input id="place" placeholder="Room / table number, or arrival date">
+<div class="card"><div id="sum">Nothing selected</div><button onclick="order()">Send order</button></div></main><a id="wa" href="#">💬 Chat</a><div id="more" hidden><button data-go="food">Food menu</button><button data-go="room">Rooms</button><button data-go="details">My details</button></div>
+<nav id="bar"><button id="home" class="on"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3zM12 15v3"/></svg>Home</button><button id="favs" aria-label="Favourites"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S3 15 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.5C21 15 12 20 12 20z"/></svg></button><button id="cartBtn" aria-label="Cart"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M5 18a7 7 0 0114 0M12 11V8"/></svg><span id="count">0</span></button><button id="hotel" aria-label="Rooms"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/></svg></button><button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></nav>
+<script>
+const $=id=>document.getElementById(id),ugx=n=>'UGX '+n.toLocaleString();
+let data,cart={type:'',items:{}};
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function add(type,x){if(cart.type!==type)cart={type,items:{}};const i=cart.items[x.id]||(cart.items[x.id]={...x,qty:0});i.qty++;show()}
+function show(){const a=Object.values(cart.items);$('count').textContent=a.reduce((s,i)=>s+i.qty,0);$('sum').textContent=a.length?a.map(i=>i.qty+' × '+i.name).join(', ')+' — '+ugx(a.reduce((s,i)=>s+i.qty*i.price,0)):'Nothing selected'}
+function draw(type,list){$(type).replaceChildren(...list.map(x=>{const c=el('div'),t=el('div'),b=el('button',type==='food'?'Add':'Book');c.className='card';
+ if(x.photo){const im=el('img');im.src=x.photo;im.alt=x.name;c.append(im)}else if(type==='food'){const p=el('span','🍽️');p.className='ph';c.append(p)}
+ t.append(el('b',x.name),el('p',ugx(x.price)));b.onclick=()=>add(type,x);c.append(t,b);if(type==='food'){const h=el('button',liked.includes(x.id)?'♥':'♡');h.className='fav';h.setAttribute('aria-label','Favourite '+x.name);h.onclick=()=>{liked=liked.includes(x.id)?liked.filter(i=>i!==x.id):[...liked,x.id];try{localStorage.setItem('favs',JSON.stringify(liked))}catch(e){}h.textContent=liked.includes(x.id)?'♥':'♡'};c.append(h)}return c}));if(!list.length)$(type).textContent='Nothing found'}
+function search(w){draw('food',data.foods.filter(f=>f.name.toLowerCase().includes(w.toLowerCase())))}
+async function load(){data=await(await fetch('/api/menu')).json();draw('food',data.foods);draw('room',data.rooms);
+ $('cats').replaceChildren(...[['Pizza','pizza','🍕'],['Burgers','burger','🍔'],['Rolex','rolex','🌯'],['Goat','goat','🍖'],['Chicken','chicken','🍗'],['Fish','fish','🐟'],['Shakes','shake','🥤'],['All','','🍴']].map(([label,word,icon])=>{
+ const b=el('button'),p=el('span'),f=word&&data.foods.find(f=>f.photo&&f.name.toLowerCase().includes(word));if(f)p.style.backgroundImage=`url(${f.photo})`;else p.textContent=icon;
+ b.append(p,label);b.onclick=()=>{$('q').value='';search(word);$('menu').scrollIntoView()};return b}))}
+$('q').oninput=()=>data&&search($('q').value);
+async function order(){const r=await fetch('/api/orders',{method:'POST',body:JSON.stringify({type:cart.type,items:Object.values(cart.items),name:$('name').value,phone:$('phone').value,place:$('place').value})}),j=await r.json();
+ if(!r.ok)return alert(j.error);alert('Order #'+j.id+' sent. Total '+ugx(j.total)+'. Pay at reception.');cart={type:'',items:{}};show()}
+function tab(t){$('foodTab').hidden=t!=='food';$('roomTab').hidden=t!=='room';$('tFood').className=t==='food'?'on':'';$('tRoom').className=t==='room'?'on':''}
+let ask;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true;
+addEventListener('appinstalled',()=>$('install').hidden=true);
+$('install').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else alert('To install: on iPhone tap Share, then Add to Home Screen. On Android or laptop, open the browser menu and choose Install app or Add to Home screen.')};
+const WHATSAPP=''; // hotel number with country code, digits only
+let liked=[];try{liked=JSON.parse(localStorage.getItem('favs'))||[]}catch(e){}
+$('wa').onclick=e=>{e.preventDefault();if(WHATSAPP)location.href='https://wa.me/'+WHATSAPP;else alert('WhatsApp chat is not set up yet')};
+function go(t){$('more').hidden=true;$('home').className='';if(t==='details')return $('details').scrollIntoView();tab(t);scrollTo(0,0)}
+$('home').onclick=()=>{go('food');$('home').className='on';$('q').value='';if(data)draw('food',data.foods)};
+$('favs').onclick=()=>{go('food');if(data)draw('food',data.foods.filter(f=>liked.includes(f.id)));$('menu').scrollIntoView()};
+$('cartBtn').onclick=()=>go('details');$('hotel').onclick=()=>go('room');
+$('menuBtn').onclick=()=>$('more').hidden=!$('more').hidden;
+for(const b of $('more').children)b.onclick=()=>go(b.dataset.go);
+load();
+</script>
