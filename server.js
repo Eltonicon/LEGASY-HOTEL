@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path');
-const PIN=process.env.ADMIN_PIN, PORT=process.env.PORT||3000, DB='data.json';
+const PIN=process.env.ADMIN_PIN, PORT=process.env.PORT||3000, DB=require('path').join(process.env.DATA_DIR||__dirname,'data.json');
 if(!PIN){console.log('Set ADMIN_PIN first, e.g. ADMIN_PIN=yourSecret node server.js');process.exit(1)}
 const rooms=[['Standard room',150000],['Deluxe room',250000],['Family suite',400000]].map(([name,price],i)=>({id:i+1,name,price}));
 let db={seq:100,foods:[{id:1,name:'Chicken and chips',price:25000},{id:2,name:'Beef burger',price:30000},{id:3,name:'Chicken rolex',price:8000}],orders:[]};
@@ -8,12 +8,15 @@ const save=()=>fs.writeFileSync(DB,JSON.stringify(db));
 const send=(res,code,data,type='application/json')=>{res.writeHead(code,{'Content-Type':type});res.end(type==='application/json'?JSON.stringify(data):data)};
 const text=(v,n=60)=>String(v||'').trim().slice(0,n);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/manifest+json','.png':'image/png','.css':'text/css'};
+let fails=0,lock=0;
 http.createServer((req,res)=>{
  const url=req.url.split('?')[0];let body='';
  req.on('data',c=>{body+=c;if(body.length>600000)req.destroy()});
  req.on('end',()=>{try{
   if(!url.startsWith('/api/')){
-   const f=path.join(__dirname,'public',path.basename(url==='/'?'index.html':url==='/admin'?'admin.html':url));
+   const name=url==='/'?'index.html':url==='/admin'?'admin.html':url.slice(1);
+   const ok=['index.html','admin.html','style.css','manifest.json','manifest-admin.json','icon-192.png','icon-512.png','admin-192.png','admin-512.png'].includes(name);
+   const dir=fs.existsSync(path.join(__dirname,'public'))?path.join(__dirname,'public'):__dirname, f=ok?path.join(dir,name):'';
    return fs.existsSync(f)?send(res,200,fs.readFileSync(f),types[path.extname(f)]):send(res,404,{});
   }
   const d=body?JSON.parse(body):{}, m=req.method, admin=req.headers['x-pin']===PIN, id=+url.split('/')[3];
@@ -26,7 +29,9 @@ http.createServer((req,res)=>{
    const o={id:++db.seq,type:d.type==='room'?'Room booking':'Food',items,name,phone,place,status:0,total:items.reduce((s,i)=>s+i.price*i.qty,0)};
    db.orders.unshift(o);save();return send(res,200,{id:o.id,total:o.total});
   }
-  if(!admin)return send(res,401,{error:'Wrong PIN'});
+  if(Date.now()<lock)return send(res,429,{error:'Too many wrong PINs. Wait 15 minutes'});
+  if(!admin){if(++fails>=10){lock=Date.now()+900000;fails=0}return send(res,401,{error:'Wrong PIN'})}
+  fails=0;
   if(m==='GET'&&url==='/api/orders')return send(res,200,db.orders);
   if(m==='POST'&&url.startsWith('/api/orders/')){const o=db.orders.find(o=>o.id===id);if(o)o.status=Math.min(3,o.status+1)}
   else if(m==='POST'&&url==='/api/foods'){
