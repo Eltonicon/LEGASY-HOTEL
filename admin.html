@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Legacy Admin</title>
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/admin-192.png"><link rel="apple-touch-icon" href="/admin-192.png"><link rel="manifest" href="/manifest-admin.json"><meta name="theme-color" content="#c96a12">
+<header><h1>Legacy Admin</h1></header>
+<main><input id="pin" type="password" placeholder="Admin PIN"><h2>Orders</h2><section id="orders"></section>
+<h2>Add food</h2><input id="name" placeholder="Food name"><input id="price" type="number" placeholder="Price in UGX"><input id="file" type="file" accept="image/*"><button onclick="addFood()">Add food</button><section id="foods"></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const api=(u,method='GET',body)=>fetch(u,{method,headers:{'x-pin':$('pin').value},body:body&&JSON.stringify(body)});
+function card(text,label,fn){const c=document.createElement('div'),t=document.createElement('div');c.className='card';t.textContent=text;c.append(t);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{await fn();load()};c.append(b)}return c}
+async function load(){if(!$('pin').value)return;const r=await api('/api/orders');if(!r.ok){$('orders').textContent='Wrong PIN';return}
+ $('orders').replaceChildren(...(await r.json()).map(o=>card(`#${o.id} ${o.type} — ${o.items.map(i=>i.qty+' × '+i.name).join(', ')} — UGX ${o.total.toLocaleString()} — ${o.name}, ${o.phone}, ${o.place} — ${['New','Preparing','Ready','Completed'][o.status]}`,o.status<3&&'Next step',()=>api('/api/orders/'+o.id,'POST'))));
+ const m=await(await api('/api/menu')).json();$('foods').replaceChildren(...m.foods.map(f=>card(f.name+' — UGX '+f.price.toLocaleString(),'Remove',()=>api('/api/foods/'+f.id,'DELETE'))))}
+async function shrink(file){if(!file)return'';const i=await createImageBitmap(file),c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=400;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,400,400);return c.toDataURL('image/jpeg',.8)}
+async function addFood(){const r=await api('/api/foods','POST',{name:$('name').value,price:$('price').value,photo:await shrink($('file').files[0])});if(!r.ok)return alert((await r.json()).error);$('name').value=$('price').value=$('file').value='';load()}
+$('pin').onchange=load;setInterval(load,10000);
+</script>
