@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEGACY HOTEL KASESE</title>
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#c96a12">
+<header><h1>LEGACY HOTEL KASESE</h1></header>
+<main><h2>Food</h2><section id="food"></section><h2>Rooms (per night)</h2><section id="room"></section>
+<h2>Your details</h2><input id="name" placeholder="Your name"><input id="phone" type="tel" placeholder="Phone number"><input id="place" placeholder="Room / table number, or arrival date">
+<div class="card"><div id="sum">Nothing selected</div><button onclick="order()">Send order</button></div></main>
+<script>
+const $=id=>document.getElementById(id),ugx=n=>'UGX '+n.toLocaleString();
+let data,cart={type:'',items:{}};
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function add(type,x){if(cart.type!==type)cart={type,items:{}};const i=cart.items[x.id]||(cart.items[x.id]={...x,qty:0});i.qty++;show()}
+function show(){const a=Object.values(cart.items);$('sum').textContent=a.length?a.map(i=>i.qty+' × '+i.name).join(', ')+' — '+ugx(a.reduce((s,i)=>s+i.qty*i.price,0)):'Nothing selected'}
+async function load(){data=await(await fetch('/api/menu')).json();
+ for(const [type,list] of [['food',data.foods],['room',data.rooms]]){$(type).replaceChildren(...list.map(x=>{const c=el('div'),t=el('div'),b=el('button',type==='food'?'Add':'Book');c.className='card';if(x.photo){const im=el('img');im.src=x.photo;im.alt=x.name;c.append(im)}t.append(el('b',x.name),el('p',ugx(x.price)));b.onclick=()=>add(type,x);c.append(t,b);return c}))}}
+async function order(){const r=await fetch('/api/orders',{method:'POST',body:JSON.stringify({type:cart.type,items:Object.values(cart.items),name:$('name').value,phone:$('phone').value,place:$('place').value})}),j=await r.json();
+ if(!r.ok)return alert(j.error);alert('Order #'+j.id+' sent. Total '+ugx(j.total)+'. Pay at reception.');cart={type:'',items:{}};show()}
+load();
+</script>
