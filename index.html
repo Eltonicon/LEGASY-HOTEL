@@ -29,7 +29,7 @@ async function load(){data=await(await fetch('/api/menu')).json();draw('food',da
  b.append(p,label);b.onclick=()=>{$('q').value='';search(word);$('menu').scrollIntoView()};return b}))}
 $('q').oninput=()=>data&&search($('q').value);
 async function order(){const r=await fetch('/api/orders',{method:'POST',body:JSON.stringify({type:cart.type,items:Object.values(cart.items),name:$('name').value,phone:$('phone').value,place:$('place').value})}),j=await r.json();
- if(!r.ok)return alert(j.error);alert('Order #'+j.id+' sent. Total '+ugx(j.total)+'. Pay at reception.');cart={type:'',items:{}};show()}
+ if(!r.ok)return alert(j.error);try{const h=JSON.parse(localStorage.getItem('orders'))||[];h.unshift({id:j.id,total:j.total,items:Object.values(cart.items).map(i=>i.qty+' × '+i.name).join(', ')});localStorage.setItem('orders',JSON.stringify(h.slice(0,20)))}catch(e){}alert('Order #'+j.id+' sent. Total '+ugx(j.total)+'. Pay at reception.');cart={type:'',items:{}};show()}
 function tab(t){$('foodTab').hidden=t!=='food';$('roomTab').hidden=t!=='room';$('tFood').className=t==='food'?'on':'';$('tRoom').className=t==='room'?'on':''}
 let ask;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
@@ -46,4 +46,42 @@ $('cartBtn').onclick=()=>go('details');$('hotel').onclick=()=>go('room');
 $('menuBtn').onclick=()=>$('more').hidden=!$('more').hidden;
 for(const b of $('more').children)b.onclick=()=>go(b.dataset.go);
 load();
+</script>
+<style>#page{position:fixed;inset:0 0 78px;z-index:4;overflow:auto;background:#fff;color:#0b2545;padding:20px 16px}
+#page h3{margin:20px 0 8px}#page button{display:flex;align-items:center;gap:14px;width:100%;background:#fff;color:#0b2545;text-align:left;min-height:56px;border-bottom:1px solid #eef0f4;border-radius:0;font-size:17px}
+#page .top{display:flex;gap:14px;align-items:center}#page .top div{flex:1}#page .top button{width:52px;justify-content:center}
+#page .quick{display:flex;gap:10px;margin-top:20px}#page .quick button{flex-direction:column;justify-content:center;gap:6px;min-height:90px;border-radius:14px;box-shadow:0 4px 14px #0b254522;font-size:14px}
+.dark .shop,.dark.shop,body.dark,body.dark #page,body.dark #page button,body.dark .card,body.dark #bar{background:#161a22;color:#f1f3f7}</style>
+<div id="page" hidden></div>
+<script>
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const soon=n=>()=>alert(n+' is coming soon.');
+function fill(){const p=store('me')||{};for(const k of ['name','phone','place'])if(p[k])$(k).value=p[k]}
+function editInfo(keys){const p=store('me')||{};for(const [k,label] of keys){const v=prompt(label,p[k]||'');if(v!==null)p[k]=v.trim()}store('me',p);fill();openMenu()}
+function close_(){$('page').hidden=true;$('menuBtn').className=''}
+async function track(){const a=store('orders')||[];if(!a.length)return alert('You have no orders yet.');const r=await Promise.all(a.slice(0,5).map(async o=>{const j=await(await fetch('/api/status/'+o.id)).json();return '#'+o.id+': '+(['Received','Preparing','Ready','Completed'][j.status]||'Not found')}));alert(r.join('\n'))}
+function share(){const d={title:'Legacy Hotel Kasese',url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else prompt('Copy this link',d.url)}
+function wipe(msg){if(!confirm(msg))return;try{['me','orders','favs'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
+function openMenu(){const p=store('me')||{},page=$('page');
+ const btn=(icon,label,fn)=>{const b=el('button');b.append(el('span',icon),el('span',label));b.onclick=fn;return b};
+ const group=(title,rows)=>{const s=el('section');s.append(el('h3',title),...rows.map(r=>btn(...r)));return s};
+ const top=el('div'),who=el('div'),quick=el('div');top.className='top';quick.className='quick';
+ who.append(el('b',p.name||'Guest'),el('br'),el('small',p.phone||'Add your details in Profile'));
+ top.append(el('span','👤'),who,btn('🌙','',()=>store('dark',document.body.classList.toggle('dark'))));
+ quick.append(btn('♡','Favourite',()=>{close_();$('favs').click()}),btn('👛','Wallet',soon('Wallet')),btn('⭐','Loyalty Points',soon('Loyalty points')));
+ page.replaceChildren(top,quick,
+ group('General',[['👤','Profile',()=>editInfo([['name','Your name'],['phone','Phone number']])],
+ ['🧾','My Order',()=>alert((store('orders')||[]).map(o=>'#'+o.id+' — '+o.items+' — '+ugx(o.total)).join('\n')||'You have no orders yet.')],
+ ['📍','Track Order',track],['🔔','Notification',soon('Notifications')],['🔳','QR Scan',soon('QR scan')],
+ ['🏠','Address',()=>editInfo([['place','Room, table or address']])],['✉️','Message',()=>$('wa').click()],['🎟️','Coupon',soon('Coupons')],['👥','Refer & Earn',share],['🌐','Language',()=>alert('The app is in English for now.')]]),
+ group('More',[['❓','Help & Support',()=>$('wa').click()],
+ ['📄','Privacy Policy',()=>alert('When you order, your name, phone number, room or address and order are sent to the hotel. Your profile, favourites and order list are saved on this device.')],
+ ['📄','Terms & Conditions',()=>alert('Please ask reception for our terms.')],['📄','Cancellation policy',()=>alert('To cancel an order or booking, contact reception.')],
+ ['ℹ️','About Us',()=>alert('Legacy Hotel Kasese, Uganda. Rooms and food.')],
+ ['🗑️','Delete my data',()=>wipe('Delete your details, favourites and order list from this device? Orders already sent stay with the hotel.')],
+ ['↪️','Log out',()=>wipe('Log out and clear your details from this device?')]]));
+ page.hidden=false;$('menuBtn').className='on'}
+$('menuBtn').onclick=openMenu;
+for(const id of ['home','favs','cartBtn','hotel'])$(id).addEventListener('click',close_);
+if(store('dark'))document.body.classList.add('dark');fill();
 </script>
