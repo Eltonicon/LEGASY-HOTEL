@@ -9,20 +9,26 @@ button{background:#9a4f08;color:#fff;border:0;font-weight:700;cursor:pointer}but
 .tabs{display:flex;gap:8px;margin:20px 0 12px}.tabs button{background:#fff;color:#14213d;border:1px solid #c8cfdb}.tabs button.on{background:#14213d;color:#fff}
 .order{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}.order>div{flex:1;min-width:220px}.muted{color:#5c6470;font-size:14px}
 .badge{border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}.s0{background:#fdecd2;color:#7a3f00}.s1{background:#dbe8ff;color:#123c8c}.s2{background:#dcf3e1;color:#0c5a22}.s3{background:#e9ebf0;color:#454b57}
-form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}form input{flex:1;min-width:180px}.food img{width:100%;height:130px;object-fit:cover;border-radius:10px}.food button{width:100%;margin-top:8px}@media(max-width:600px){main{padding:12px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.food img{height:100px}.tabs button{flex:1}}</style>
-<header><div><b>LEGACY HOTEL KASESE</b><small>Admin dashboard</small></div><button class="plain" id="out" hidden>Log out</button></header>
+form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}form input{flex:1;min-width:180px}.food img{width:100%;height:130px;object-fit:cover;border-radius:10px}.food button{width:100%;margin-top:8px}@media(max-width:600px){main{padding:12px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.food img{height:100px}.tabs button{flex:1}}#pop{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}#pop>div{width:100%;max-width:420px;max-height:80vh;overflow:auto;border-top:8px solid #e88c30}#pop button{width:100%}</style>
+<div id="pop" role="alertdialog" aria-label="New order" hidden><div class="panel"><h2>🛎️ New order!</h2><div id="popText"></div><button id="popOk">View orders</button></div></div>
+<header><div><b>LEGACY HOTEL KASESE</b><small>Admin dashboard</small></div><span><button id="install">⬇ Install app</button> <button class="plain" id="out" hidden>Log out</button></span></header>
 <main><form id="login" class="panel"><h2>Staff sign in</h2><input id="pin" type="password" placeholder="Admin PIN" required><button style="width:100%">Sign in</button><p id="msg" role="alert"></p></form>
 <div id="app" hidden><div class="stats" id="stats"></div>
 <div class="tabs"><button id="tOrders" class="on">Orders</button><button id="tMenu">Food menu</button></div>
 <section id="orders"></section>
 <section id="menu" hidden><form id="add" class="panel"><input id="name" placeholder="Food name" required><input id="price" type="number" min="1" placeholder="Price in UGX" required><input id="file" type="file" accept="image/*"><button>Add food</button></form><div class="grid" id="foods"></div></section></div></main>
 <script>
-const $=id=>document.getElementById(id);let pin='';
+const $=id=>document.getElementById(id);let pin='',seen=null,audio;
+function beep(){if(!audio)return;[0,.3,.6].forEach(t=>{const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.18)})}
+function notify(orders){const fresh=seen?orders.filter(o=>!seen.has(o.id)):[];seen=new Set(orders.map(o=>o.id));if(!fresh.length)return;
+ if($('pop').hidden)$('popText').replaceChildren();
+ $('popText').prepend(...fresh.map(o=>el('p',`#${o.id} · ${o.type}: ${o.items.map(i=>i.qty+' × '+i.name).join(', ')} — ${o.name}, ${o.place} — UGX ${o.total.toLocaleString()}`)));
+ $('pop').hidden=false;beep();navigator.vibrate&&navigator.vibrate([200,100,200])}
 const api=(u,method='GET',body)=>fetch(u,{method,headers:{'x-pin':pin},body:body&&JSON.stringify(body)});
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function action(label,fn,cls){const b=el('button',label,cls);b.onclick=async()=>{b.disabled=true;await fn();await load()};return b}
 async function load(){const r=await api('/api/orders');if(!r.ok){const e=(await r.json()).error||'Wrong PIN';$('msg').textContent=e;pin='';return}
- const orders=await r.json(),{foods}=await(await api('/api/menu')).json();$('login').hidden=true;$('app').hidden=$('out').hidden=false;
+ const orders=await r.json(),{foods}=await(await api('/api/menu')).json();notify(orders);$('login').hidden=true;$('app').hidden=$('out').hidden=false;
  $('stats').replaceChildren(...[['New orders',orders.filter(o=>o.status===0).length],['In progress',orders.filter(o=>o.status===1||o.status===2).length],['Completed',orders.filter(o=>o.status===3).length],['Completed value','UGX '+orders.filter(o=>o.status===3).reduce((s,o)=>s+o.total,0).toLocaleString()]].map(([l,v])=>{const c=el('div',l,'panel muted');c.append(el('b',v));return c}));
  $('orders').replaceChildren(...orders.map(o=>{const c=el('article',undefined,'panel order'),d=el('div');d.append(el('b',`#${o.id} · ${o.type}`),el('div',o.items.map(i=>i.qty+' × '+i.name).join(', ')),el('div',`${o.name} · ${o.phone} · ${o.place}`,'muted'));
   c.append(d,el('b','UGX '+o.total.toLocaleString()),el('span',['New','Preparing','Ready','Completed'][o.status],'badge s'+o.status));
@@ -30,9 +36,16 @@ async function load(){const r=await api('/api/orders');if(!r.ok){const e=(await 
  if(!orders.length)$('orders').append(el('p','No orders yet.','panel'));
  $('foods').replaceChildren(...foods.map(f=>{const c=el('article',undefined,'panel food');if(f.photo){const i=el('img');i.src=f.photo;i.alt=f.name;c.append(i)}c.append(el('b',f.name),el('div','UGX '+f.price.toLocaleString()),action('Remove',async()=>{if(confirm('Remove '+f.name+'?'))await api('/api/foods/'+f.id,'DELETE')},'plain'));return c}))}
 async function shrink(file){if(!file)return'';const i=await createImageBitmap(file),c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=400;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,400,400);return c.toDataURL('image/jpeg',.8)}
-$('login').onsubmit=e=>{e.preventDefault();pin=$('pin').value;$('msg').textContent='';load()};
+$('login').onsubmit=e=>{e.preventDefault();pin=$('pin').value;try{audio=audio||new AudioContext()}catch(e){}$('msg').textContent='';load()};
 $('add').onsubmit=async e=>{e.preventDefault();const r=await api('/api/foods','POST',{name:$('name').value,price:$('price').value,photo:await shrink($('file').files[0])});if(!r.ok)return alert((await r.json()).error);e.target.reset();load()};
+$('popOk').onclick=()=>{$('pop').hidden=true;$('tOrders').click()};
 $('out').onclick=()=>location.reload();
 for(const [t,s] of [['tOrders','orders'],['tMenu','menu']])$(t).onclick=()=>{$('orders').hidden=s!=='orders';$('menu').hidden=s!=='menu';$('tOrders').className=s==='orders'?'on':'';$('tMenu').className=s==='menu'?'on':''};
-setInterval(()=>pin&&load(),10000);
+setInterval(()=>pin&&load(),5000);
+</script>
+<script>
+let prompter;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompter=e});
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true;
+addEventListener('appinstalled',()=>$('install').hidden=true);
+$('install').onclick=async()=>{if(prompter){prompter.prompt();await prompter.userChoice;prompter=null}else alert('To install: on iPhone tap Share, then Add to Home Screen. On Android or laptop, open the browser menu and choose Install app or Add to Home screen.')};
 </script>
