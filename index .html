@@ -8,7 +8,7 @@
 #wa{position:fixed;right:14px;bottom:92px;background:#0a7d22;color:#fff;border-radius:30px;padding:14px 22px;font-weight:700;text-decoration:none}
 #more{position:fixed;right:10px;bottom:84px;z-index:5;display:flex;flex-direction:column;gap:6px;background:#fff;padding:10px;border-radius:14px;box-shadow:0 4px 20px #0b254540}
 #food .card{position:relative}#food .card .fav{position:absolute;top:14px;right:14px;width:44px;min-height:44px;padding:0;border-radius:50%;background:#fff;color:#c96a12;font-size:22px}.shop main{padding-bottom:80px}</style>
-<header><h1>LEGACY HOTEL KASESE</h1><button id="install">⬇ Install app</button></header>
+<header><h1>LEGACY HOTEL KASESE</h1><button id="install">⬇ Download app</button></header>
 <main><div class="tabs"><button id="tFood" class="on" onclick="tab('food')">Food menu</button><button id="tRoom" onclick="tab('room')">Rooms</button></div><div id="foodTab"><input id="q" type="search" placeholder="Are you hungry?" aria-label="Search food"><section id="cats"></section><h2 id="menu">Popular Items</h2><section id="food"></section></div><div id="roomTab" hidden><h2 id="roomhead">Rooms (per night)</h2><section id="room"></section>
 </div><h2 id="details">Your details</h2><input id="name" placeholder="Your name"><input id="phone" type="tel" placeholder="Phone number"><input id="place" placeholder="Room / table number, or arrival date">
 <div class="card"><div id="sum">Nothing selected</div><button onclick="order()">Send order</button></div></main><a id="wa" href="#">💬 Chat</a><div id="more" hidden><button data-go="food">Food menu</button><button data-go="room">Rooms</button><button data-go="details">My details</button></div>
@@ -35,7 +35,7 @@ let ask;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true;
 addEventListener('appinstalled',()=>$('install').hidden=true);
-$('install').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else alert('To install: on iPhone tap Share, then Add to Home Screen. On Android or laptop, open the browser menu and choose Install app or Add to Home screen.')};
+$('install').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else alert('To download the app: on iPhone tap Share, then Add to Home Screen. On Android or laptop, open the browser menu and choose Install app or Add to Home screen.')};
 const WHATSAPP=''; // hotel number with country code, digits only
 let liked=[];try{liked=JSON.parse(localStorage.getItem('favs'))||[]}catch(e){}
 $('wa').onclick=e=>{e.preventDefault();if(WHATSAPP)location.href='https://wa.me/'+WHATSAPP;else alert('WhatsApp chat is not set up yet')};
