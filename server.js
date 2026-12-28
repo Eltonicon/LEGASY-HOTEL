@@ -9,6 +9,14 @@ const send=(res,code,data,type='application/json')=>{res.writeHead(code,{'Conten
 const text=(v,n=60)=>String(v||'').trim().slice(0,n);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/manifest+json','.png':'image/png','.css':'text/css'};
 let fails=0,lock=0;
+const dirs=[__dirname,path.join(__dirname,'public')].filter(d=>fs.existsSync(d));
+// accepts index.html, Index.html or index (1).html
+function find(name){const ext=path.extname(name),base=name.slice(0,-ext.length);
+ const re=new RegExp('^'+base+'( ?\\((\\d+)\\))?\\'+ext+'$','i');
+ for(const d of dirs){const all=fs.readdirSync(d);if(all.includes(name))return path.join(d,name);
+  const hit=all.filter(x=>re.test(x)).sort().pop();if(hit)return path.join(d,hit)}
+ return ''}
+const listing=()=>dirs.flatMap(d=>fs.readdirSync(d).filter(x=>/\.(html|css|png)/i.test(x)).map(x=>path.relative(__dirname,path.join(d,x)))).join(', ')||'none';
 http.createServer((req,res)=>{
  const url=req.url.split('?')[0];let body='';
  req.on('data',c=>{body+=c;if(body.length>600000)req.destroy()});
@@ -16,8 +24,9 @@ http.createServer((req,res)=>{
   if(!url.startsWith('/api/')){
    const name=url==='/'?'index.html':url==='/admin'?'admin.html':url.slice(1);
    const ok=['index.html','admin.html','style.css','manifest.json','manifest-admin.json','icon-192.png','icon-512.png','admin-192.png','admin-512.png'].includes(name);
-   const dir=fs.existsSync(path.join(__dirname,'public'))?path.join(__dirname,'public'):__dirname, f=ok?path.join(dir,name):'';
-   return fs.existsSync(f)?send(res,200,fs.readFileSync(f),types[path.extname(f)]):send(res,404,{});
+   const f=ok?find(name):'';
+   if(f)return send(res,200,fs.readFileSync(f),types[path.extname(name)]);
+   return send(res,404,'Missing file: '+(ok?name:'unknown')+'. Files on server: '+listing(),'text/plain');
   }
   const d=body?JSON.parse(body):{}, m=req.method, admin=req.headers['x-pin']===PIN, id=+url.split('/')[3];
   if(m==='GET'&&url==='/api/menu')return send(res,200,{foods:db.foods,rooms});
