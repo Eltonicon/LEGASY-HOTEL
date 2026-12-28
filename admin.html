@@ -2,20 +2,20 @@
 <link rel="icon" href="/admin-192.png"><link rel="apple-touch-icon" href="/admin-192.png"><link rel="manifest" href="/manifest-admin.json"><meta name="theme-color" content="#14213d">
 <style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f4f6fa;color:#14213d}[hidden]{display:none!important}
 header{background:#14213d;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}header small{display:block;color:#f4b56a}
-html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}main{flex:1;width:100%;padding:20px;display:flex;flex-direction:column}#app{flex:1;display:flex;flex-direction:column}#orders:not([hidden]){flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px;align-content:start}.order{margin:0!important}.panel{background:#fff;border:1px solid #e3e7ef;border-radius:14px;padding:16px}
+html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}main{flex:1;width:100%;padding:20px;display:flex;flex-direction:column}#app{flex:1;display:flex;flex-direction:column}#orders:not([hidden]),#book:not([hidden]){flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px;align-content:start}.order{margin:0!important}.panel{background:#fff;border:1px solid #e3e7ef;border-radius:14px;padding:16px}
 #login{max-width:380px;margin:60px auto}button,input{font:inherit;min-height:44px;border-radius:10px;border:1px solid #c8cfdb;padding:0 14px}input{width:100%;background:#fff}
 button{background:#9a4f08;color:#fff;border:0;font-weight:700;cursor:pointer}button.plain{background:transparent;color:inherit;border:1px solid #c8cfdb}
 .stats,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.stats b{display:block;font-size:26px}
-.tabs{display:flex;gap:8px;margin:20px 0 12px}.tabs button{background:#fff;color:#14213d;border:1px solid #c8cfdb}.tabs button.on{background:#14213d;color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 12px}.tabs button{background:#fff;color:#14213d;border:1px solid #c8cfdb}.tabs button.on{background:#14213d;color:#fff}
 .order{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}.order>div{flex:1;min-width:220px}.muted{color:#5c6470;font-size:14px}
-.badge{border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}.s0{background:#fdecd2;color:#7a3f00}.s1{background:#dbe8ff;color:#123c8c}.s2{background:#dcf3e1;color:#0c5a22}.s3{background:#e9ebf0;color:#454b57}
+.badge{border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}.s0{background:#fdecd2;color:#7a3f00}.s1{background:#dbe8ff;color:#123c8c}.s2{background:#dcf3e1;color:#0c5a22}.s4{background:#fde0e0;color:#8c1212}.s3{background:#e9ebf0;color:#454b57}
 form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}form input{flex:1;min-width:180px}.food img{width:100%;height:130px;object-fit:cover;border-radius:10px}.food button{width:100%;margin-top:8px}@media(max-width:600px){main{padding:12px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.food img{height:100px}.tabs button{flex:1}}#pop{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}#pop>div{width:100%;max-width:420px;max-height:80vh;overflow:auto;border-top:8px solid #e88c30}#pop button{width:100%}</style>
 <div id="pop" role="alertdialog" aria-label="New order" hidden><div class="panel"><h2>🛎️ New order!</h2><div id="popText"></div><button id="popOk">View orders</button></div></div>
 <header><div><b>LEGACY HOTEL KASESE</b><small>Admin dashboard</small></div><span><button id="install">⬇ Install app</button> <button class="plain" id="out" hidden>Log out</button></span></header>
 <main><form id="login" class="panel"><h2>Staff sign in</h2><input id="pin" type="password" placeholder="Admin PIN" required><button style="width:100%">Sign in</button><p id="msg" role="alert"></p></form>
 <div id="app" hidden><div class="stats" id="stats"></div>
-<div class="tabs"><button id="tOrders" class="on">Orders</button><button id="tMenu">Food menu</button></div>
-<section id="orders"></section>
+<div class="tabs"><button id="tOrders" class="on">Food orders</button><button id="tBook">Room bookings</button><button id="tMenu">Food menu</button><button id="tRooms">Rooms</button></div>
+<section id="orders"></section><section id="book" hidden></section><section id="roomsTab" hidden><form id="addRoom" class="panel"><input id="rname" placeholder="Room name" required><input id="rprice" type="number" min="1" placeholder="Price per night in UGX" required><input id="rfile" type="file" accept="image/*"><button>Add room</button></form><div class="grid" id="rooms"></div></section>
 <section id="menu" hidden><form id="add" class="panel"><input id="name" placeholder="Food name" required><input id="price" type="number" min="1" placeholder="Price in UGX" required><input id="file" type="file" accept="image/*"><button>Add food</button></form><div class="grid" id="foods"></div></section></div></main>
 <script>
 const $=id=>document.getElementById(id);let pin='',seen=null,audio;
@@ -28,19 +28,26 @@ const api=(u,method='GET',body)=>fetch(u,{method,headers:{'x-pin':pin},body:body
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function action(label,fn,cls){const b=el('button',label,cls);b.onclick=async()=>{b.disabled=true;await fn();await load()};return b}
 async function load(){const r=await api('/api/orders');if(!r.ok){const e=(await r.json()).error||'Wrong PIN';$('msg').textContent=e;pin='';return}
- const orders=await r.json(),{foods}=await(await api('/api/menu')).json();notify(orders);$('login').hidden=true;$('app').hidden=$('out').hidden=false;
+ const orders=await r.json(),{foods,rooms}=await(await api('/api/menu')).json();notify(orders);$('login').hidden=true;$('app').hidden=$('out').hidden=false;
  $('stats').replaceChildren(...[['New orders',orders.filter(o=>o.status===0).length],['In progress',orders.filter(o=>o.status===1||o.status===2).length],['Completed',orders.filter(o=>o.status===3).length],['Completed value','UGX '+orders.filter(o=>o.status===3).reduce((s,o)=>s+o.total,0).toLocaleString()]].map(([l,v])=>{const c=el('div',l,'panel muted');c.append(el('b',v));return c}));
- $('orders').replaceChildren(...orders.map(o=>{const c=el('article',undefined,'panel order'),d=el('div');d.append(el('b',`#${o.id} · ${o.type}`),el('div',o.items.map(i=>i.qty+' × '+i.name).join(', ')),el('div',`${o.name} · ${o.phone} · ${o.place}`,'muted'));
-  c.append(d,el('b','UGX '+o.total.toLocaleString()),el('span',['New','Preparing','Ready','Completed'][o.status],'badge s'+o.status));
-  if(o.status<3)c.append(action(['Accept','Mark ready','Complete'][o.status],()=>api('/api/orders/'+o.id,'POST')));return c}));
- if(!orders.length)$('orders').append(el('p','No orders yet.','panel'));
+ const card=o=>{const room=o.type==='Room booking',c=el('article',undefined,'panel order'),d=el('div');d.append(el('b',`#${o.id} · ${o.type}`),el('div',o.items.map(i=>i.qty+(room?' night/room × ':' × ')+i.name).join(', ')),el('div',`${o.name} · ${o.phone} · ${o.place}`,'muted'));
+  c.append(d,el('b','UGX '+o.total.toLocaleString()),el('span',(room?['New','Confirmed','Checked in','Checked out','Cancelled']:['New','Preparing','Ready','Completed','Cancelled'])[o.status],'badge s'+o.status));
+  if(o.status<3){c.append(action((room?['Confirm','Check in','Check out']:['Accept','Mark ready','Complete'])[o.status],()=>api('/api/orders/'+o.id,'POST')));c.append(action('Cancel',async()=>{if(confirm('Cancel #'+o.id+'?'))await api('/api/orders/'+o.id+'/cancel','POST')},'plain'))}return c};
+ for(const [id,room,none] of [['orders',false,'No food orders yet.'],['book',true,'No room bookings yet.']]){const list=orders.filter(o=>(o.type==='Room booking')===room);$(id).replaceChildren(...list.map(card));if(!list.length)$(id).append(el('p',none,'panel'))}
+ $('rooms').replaceChildren(...rooms.map(x=>{const c=el('article',undefined,'panel food');if(x.photo){const i=el('img');i.src=x.photo;i.alt=x.name;c.append(i)}
+  const f=el('input');f.type='file';f.accept='image/*';f.onchange=async()=>{await send_('/api/rooms/'+x.id,{photo:await shrink(f.files[0])});load()};
+  c.append(el('b',x.name),el('div','UGX '+x.price.toLocaleString()+' per night'),el('div',x.photo?'Change photo':'Add photo','muted'),f,
+  action('Change price',async()=>{const v=prompt('New price in UGX',x.price);if(v)await send_('/api/rooms/'+x.id,{price:v})},'plain'),action('Remove',async()=>{if(confirm('Remove '+x.name+'?'))await api('/api/rooms/'+x.id,'DELETE')},'plain'));return c}));
  $('foods').replaceChildren(...foods.map(f=>{const c=el('article',undefined,'panel food');if(f.photo){const i=el('img');i.src=f.photo;i.alt=f.name;c.append(i)}c.append(el('b',f.name),el('div','UGX '+f.price.toLocaleString()),action('Remove',async()=>{if(confirm('Remove '+f.name+'?'))await api('/api/foods/'+f.id,'DELETE')},'plain'));return c}))}
+async function send_(u,body){const r=await api(u,'POST',body);if(!r.ok)alert((await r.json()).error);return r.ok}
 async function shrink(file){if(!file)return'';const i=await createImageBitmap(file),c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=400;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,400,400);return c.toDataURL('image/jpeg',.8)}
 $('login').onsubmit=e=>{e.preventDefault();pin=$('pin').value;try{audio=audio||new AudioContext()}catch(e){}$('msg').textContent='';load()};
 $('add').onsubmit=async e=>{e.preventDefault();const r=await api('/api/foods','POST',{name:$('name').value,price:$('price').value,photo:await shrink($('file').files[0])});if(!r.ok)return alert((await r.json()).error);e.target.reset();load()};
 $('popOk').onclick=()=>{$('pop').hidden=true;$('tOrders').click()};
+$('addRoom').onsubmit=async e=>{e.preventDefault();if(await send_('/api/rooms',{name:$('rname').value,price:$('rprice').value,photo:await shrink($('rfile').files[0])})){e.target.reset();load()}};
 $('out').onclick=()=>location.reload();
-for(const [t,s] of [['tOrders','orders'],['tMenu','menu']])$(t).onclick=()=>{$('orders').hidden=s!=='orders';$('menu').hidden=s!=='menu';$('tOrders').className=s==='orders'?'on':'';$('tMenu').className=s==='menu'?'on':''};
+const tabs={tOrders:'orders',tBook:'book',tMenu:'menu',tRooms:'roomsTab'};
+for(const t in tabs)$(t).onclick=()=>{for(const k in tabs){$(tabs[k]).hidden=k!==t;$(k).className=k===t?'on':''}};
 setInterval(()=>pin&&load(),5000);
 </script>
 <script>
