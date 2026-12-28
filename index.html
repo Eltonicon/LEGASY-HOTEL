@@ -59,7 +59,7 @@ const soon=n=>()=>alert(n+' is coming soon.');
 function fill(){const p=store('me')||{};for(const k of ['name','phone','place'])if(p[k])$(k).value=p[k]}
 function editInfo(keys){const p=store('me')||{};for(const [k,label] of keys){const v=prompt(label,p[k]||'');if(v!==null)p[k]=v.trim()}store('me',p);fill();openMenu()}
 function close_(){$('page').hidden=true;$('menuBtn').className=''}
-async function track(){const a=store('orders')||[];if(!a.length)return alert('You have no orders yet.');const r=await Promise.all(a.slice(0,5).map(async o=>{const j=await(await fetch('/api/status/'+o.id)).json();return '#'+o.id+': '+(['Received','Preparing','Ready','Completed'][j.status]||'Not found')}));alert(r.join('\n'))}
+async function track(){const a=store('orders')||[];if(!a.length)return alert('You have no orders yet.');const r=await Promise.all(a.slice(0,5).map(async o=>{const j=await(await fetch('/api/status/'+o.id)).json();return '#'+o.id+': '+((j.type==='Room booking'?['Received','Confirmed','Checked in','Checked out','Cancelled']:['Received','Preparing','Ready','Completed','Cancelled'])[j.status]||'Not found')}));alert(r.join('\n'))}
 function share(){const d={title:'Legacy Hotel Kasese',url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else prompt('Copy this link',d.url)}
 function wipe(msg){if(!confirm(msg))return;try{['me','orders','favs'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
 function openMenu(){const p=store('me')||{},page=$('page');
@@ -88,3 +88,4 @@ if(store('dark'))document.body.classList.add('dark');fill();
 <style>#done{position:fixed;inset:0;z-index:10;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}#done>div{width:100%;max-width:360px;background:#fff;color:#0b2545;border-radius:22px;padding:26px;text-align:center}#done .tick{width:72px;height:72px;margin:auto;border-radius:50%;background:#0a7d22;color:#fff;font-size:40px;line-height:72px}#done button{width:100%}</style>
 <div id="done" role="alertdialog" aria-labelledby="doneTitle" hidden><div><div class="tick">✓</div><h2 id="doneTitle"></h2><p id="doneText"></p><button onclick="$('done').hidden=true">OK</button></div></div>
 <script>function popup(j,type){$('doneTitle').textContent=type==='room'?'Booking request sent!':'Order sent!';$('doneText').textContent='Number #'+j.id+' · Total '+ugx(j.total)+'. Pay at reception.';$('done').hidden=false;navigator.vibrate&&navigator.vibrate(200)}</script>
+<style>#room .card img{width:100%;height:200px}#room .card div{flex:1 1 60%}</style>
