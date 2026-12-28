@@ -29,7 +29,7 @@ async function load(){data=await(await fetch('/api/menu')).json();draw('food',da
  b.append(p,label);b.onclick=()=>{$('q').value='';search(word);$('menu').scrollIntoView()};return b}))}
 $('q').oninput=()=>data&&search($('q').value);
 async function order(){const r=await fetch('/api/orders',{method:'POST',body:JSON.stringify({type:cart.type,items:Object.values(cart.items),name:$('name').value,phone:$('phone').value,place:$('place').value})}),j=await r.json();
- if(!r.ok)return alert(j.error);try{const h=JSON.parse(localStorage.getItem('orders'))||[];h.unshift({id:j.id,total:j.total,items:Object.values(cart.items).map(i=>i.qty+' × '+i.name).join(', ')});localStorage.setItem('orders',JSON.stringify(h.slice(0,20)))}catch(e){}alert('Order #'+j.id+' sent. Total '+ugx(j.total)+'. Pay at reception.');cart={type:'',items:{}};show()}
+ if(!r.ok)return alert(j.error);try{const h=JSON.parse(localStorage.getItem('orders'))||[];h.unshift({id:j.id,total:j.total,items:Object.values(cart.items).map(i=>i.qty+' × '+i.name).join(', ')});localStorage.setItem('orders',JSON.stringify(h.slice(0,20)))}catch(e){}popup(j,cart.type);cart={type:'',items:{}};show()}
 function tab(t){$('foodTab').hidden=t!=='food';$('roomTab').hidden=t!=='room';$('tFood').className=t==='food'?'on':'';$('tRoom').className=t==='room'?'on':''}
 let ask;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
@@ -85,3 +85,6 @@ $('menuBtn').onclick=openMenu;
 for(const id of ['home','favs','cartBtn','hotel'])$(id).addEventListener('click',close_);
 if(store('dark'))document.body.classList.add('dark');fill();
 </script>
+<style>#done{position:fixed;inset:0;z-index:10;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}#done>div{width:100%;max-width:360px;background:#fff;color:#0b2545;border-radius:22px;padding:26px;text-align:center}#done .tick{width:72px;height:72px;margin:auto;border-radius:50%;background:#0a7d22;color:#fff;font-size:40px;line-height:72px}#done button{width:100%}</style>
+<div id="done" role="alertdialog" aria-labelledby="doneTitle" hidden><div><div class="tick">✓</div><h2 id="doneTitle"></h2><p id="doneText"></p><button onclick="$('done').hidden=true">OK</button></div></div>
+<script>function popup(j,type){$('doneTitle').textContent=type==='room'?'Booking request sent!':'Order sent!';$('doneText').textContent='Number #'+j.id+' · Total '+ugx(j.total)+'. Pay at reception.';$('done').hidden=false;navigator.vibrate&&navigator.vibrate(200)}</script>
